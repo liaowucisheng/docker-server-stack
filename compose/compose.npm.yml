@@ -28,7 +28,7 @@ services:
       - proxy_network
 
     healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:81/"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:81/"]
       interval: 30s
       timeout: 10s
       retries: 3

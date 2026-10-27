@@ -30,3 +30,6 @@ compose/compose.override.yml
 # ============ 系统文件 ============
 appdata/
 data/
+
+# ============ 本地工作目录（含临时脚本与凭据） ============
+.tools/

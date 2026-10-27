@@ -49,7 +49,7 @@ check_gitea() {
     echo "--------------------------------"
     echo "Gitea"
     echo "--------------------------------"
-    if docker exec gitea wget -qO- http://localhost:3000/api/health > /dev/null 2>&1; then
+    if docker exec gitea wget -qO- http://localhost:3000/api/healthz > /dev/null 2>&1; then
         info "Gitea HTTP OK"
     else
         error "Gitea HTTP failed"
@@ -62,7 +62,7 @@ check_npm() {
     echo "--------------------------------"
     echo "Nginx Proxy Manager"
     echo "--------------------------------"
-    if docker exec npm wget -qO- http://localhost:81/ > /dev/null 2>&1; then
+    if docker exec npm curl -fsS -o /dev/null http://localhost:81/ > /dev/null 2>&1; then
         info "NPM running"
     else
         error "NPM unavailable"
