@@ -19,6 +19,15 @@ jobs:
           script: |
             set -e
             cd /data/server
-            git pull --ff-only
+
+            # 服务器是纯镜像：appdata/、data/、.env、compose.override.yml 都在 .gitignore 里，
+            # reset --hard 不会碰到数据和密钥。
+            # 用 reset 而不是 pull：工作流自己会 chmod，手工排查也会改文件，
+            # 工作区一旦"脏"（哪怕只是文件 mode 变化），pull --ff-only 就会中止部署。
+            # 历史事故：scripts/*.sh 以 100644 入库，chmod +x 后 git 判定为本地修改，
+            # 下一次 deploy 报 "Your local changes ... would be overwritten by merge"。
+            git fetch --prune origin
+            git reset --hard origin/master
+
             chmod +x scripts/*.sh scripts/services/*.sh
             ./scripts/deploy.sh
