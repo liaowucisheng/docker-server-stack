@@ -21,9 +21,12 @@
     <h2><span class="step">1</span>选择两个文件</h2>
     <div class="drop" id="drop">
       <div class="big">把月报和日报拖到这里，或点击选择</div>
-      <div class="small">顺序不限，按工作表自动识别；支持 .xlsx（.xls 请先在 Excel 里另存为 .xlsx）</div>
+      <div class="small">可以一次选两个，也可以分两次选（手机上就是一次一个）；顺序不限，按工作表自动识别；支持 .xlsx，.xls 请先另存为 .xlsx</div>
     </div>
-    <input type="file" id="picker" multiple accept=".xlsx" class="hidden">
+    <!-- 用 sr 视觉隐藏而不是 display:none：部分 iOS 版本对 display:none 的
+         file input 会忽略程序化 click，点击区域就点不开文件选择器 -->
+    <input type="file" id="picker" multiple class="sr"
+           accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
     <div class="files" id="files"></div>
     <div class="err" id="err"></div>
   </section>

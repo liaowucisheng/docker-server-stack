@@ -2,9 +2,13 @@
 (function () {
   "use strict";
   const $ = function (s) { return document.querySelector(s); };
-  const state = { mWb: null, dWb: null, meta: null, blobUrl: null, filename: null, busy: false };
+  const state = {
+    mWb: null, dWb: null, mName: "", dName: "",
+    meta: null, blobUrl: null, filename: null, busy: false
+  };
 
   const drop = $("#drop"), picker = $("#picker");
+  const DROP_IDLE = "把月报和日报拖到这里，或点击选择";
 
   drop.addEventListener("click", function () { if (!state.busy) picker.click(); });
   drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("over"); });
@@ -13,7 +17,27 @@
     e.preventDefault(); drop.classList.remove("over");
     handle(Array.prototype.slice.call(e.dataTransfer.files));
   });
-  picker.addEventListener("change", function () { handle(Array.prototype.slice.call(picker.files)); });
+  picker.addEventListener("change", function () {
+    const list = Array.prototype.slice.call(picker.files);
+    // 先取文件再清空：否则重复选择同一个文件不会再触发 change
+    picker.value = "";
+    handle(list);
+  });
+
+  // 点 chip 上的 × 移除那一份，方便换文件
+  $("#files").addEventListener("click", function (e) {
+    const btn = e.target.closest(".x");
+    if (!btn || state.busy) return;
+    if (btn.getAttribute("data-kind") === "daily") {
+      state.dWb = null; state.dName = "";
+    } else {
+      state.mWb = null; state.mName = "";
+    }
+    $("#card2").classList.add("hidden");
+    $("#card3").classList.add("hidden");
+    showErr("#err", "");
+    renderFiles();
+  });
 
   function showErr(id, msg) {
     const el = $(id);
@@ -21,69 +45,105 @@
     el.textContent = msg; el.style.display = "block";
   }
 
-  function chip(tag, name, cls) {
+  function pendingChip(tag) {
+    return '<div class="file pending"><span class="tag">' + tag + "</span>" +
+           '<span class="nm">未选择</span></div>';
+  }
+
+  function chip(tag, name, cls, kind) {
     return '<div class="file"><span class="tag ' + (cls || "") + '">' + tag + "</span>" +
            '<span class="nm" title="' + name + '">' + name + "</span>" +
-           '<span class="ok">✓</span></div>';
+           '<button class="x" type="button" data-kind="' + kind + '" title="移除">×</button></div>';
+  }
+
+  // 两个槽位始终可见：手机上一次只能选一个文件时，用户能直接看出还缺哪份
+  function renderFiles() {
+    $("#files").innerHTML =
+      (state.mWb ? chip("月报", state.mName, "", "monthly") : pendingChip("月报")) +
+      (state.dWb ? chip("日报", state.dName, "daily", "daily") : pendingChip("日报"));
+
+    const big = drop.querySelector(".big");
+    if (state.mWb && state.dWb) big.textContent = "两个文件已就绪，可以生成工资表了";
+    else if (state.mWb) big.textContent = "已选月报，再点这里选择日报";
+    else if (state.dWb) big.textContent = "已选日报，再点这里选择月报";
+    else big.textContent = DROP_IDLE;
   }
 
   async function handle(list) {
     if (state.busy) return;
-    list = list.filter(function (f) { return /\.xlsx$/i.test(f.name); });
-    if (list.length !== 2) {
-      showErr("#err", list.length > 2 ? "只需两个文件：月报 + 日报"
-                                     : "请同时选中两个文件（月报 + 日报各一份）；.xls 请先另存为 .xlsx");
+
+    const files = list.filter(function (f) { return /\.xlsx$/i.test(f.name); });
+    if (!files.length) {
+      showErr("#err", "只支持 .xlsx；.xls 请先在 Excel 里另存为 .xlsx 再选");
       return;
     }
+
     showErr("#err", "");
     state.busy = true;
     drop.querySelector(".big").textContent = "正在解析…";
-    $("#files").innerHTML = "";
 
     try {
-      const books = [];
-      for (const f of list) {
+      const batch = [];
+      for (const f of files) {
         const buf = await f.arrayBuffer();
         let wb;
         try { wb = await KQCore.loadBook(buf); }
         catch (e) { throw new Error("无法读取 " + f.name + "，可能不是有效的 xlsx 文件"); }
         const isDaily = wb.worksheets.some(function (w) { return w.name === "打卡详情"; });
-        books.push({ name: f.name, wb: wb, kind: isDaily ? "daily" : "monthly" });
+        batch.push({ name: f.name, wb: wb, kind: isDaily ? "daily" : "monthly" });
       }
-      const daily = books.filter(function (b) { return b.kind === "daily"; });
-      const monthly = books.filter(function (b) { return b.kind === "monthly"; });
-      if (daily.length !== 1 || monthly.length !== 1) {
-        throw new Error("两个文件都被识别为" + (daily.length === 2 ? "日报" : "月报") +
+
+      // 一次选了两个却是同一类型（多半是选错文件），直接提示，不留半截状态
+      if (batch.length === 2 && batch[0].kind === batch[1].kind) {
+        throw new Error("这两个文件都被识别为" +
+                        (batch[0].kind === "daily" ? "日报" : "月报") +
                         "，请确认一份月报 + 一份日报");
       }
 
-      const rows = KQCore.readDaily(daily[0].wb);
-      const d0 = rows.reduce(function (a, b) {
-        return (b.date.y < a.date.y || (b.date.y === a.date.y &&
-                (b.date.m < a.date.m || (b.date.m === a.date.m && b.date.d < a.date.d)))) ? b : a;
-      }).date;
-      const wd = KQCore.suggestWorkdays(d0.y, d0.m);
-      const hasHoliday = !!KQCore.suggestWorkdays;
+      // 后来选的覆盖同类型的旧文件
+      batch.forEach(function (b) {
+        if (b.kind === "daily") { state.dWb = b.wb; state.dName = b.name; }
+        else { state.mWb = b.wb; state.mName = b.name; }
+      });
+      renderFiles();
 
-      state.mWb = monthly[0].wb;
-      state.dWb = daily[0].wb;
-      state.meta = { year: d0.y, month: d0.m };
+      if (!state.mWb || !state.dWb) {
+        const need = [];
+        if (!state.mWb) need.push("月报");
+        if (!state.dWb) need.push("日报");
+        drop.querySelector(".big").textContent = "还缺" + need.join("和") + "，再点这里选择";
+        return;   // 不是错误，只是还没选齐
+      }
 
-      $("#files").innerHTML = chip("月报", monthly[0].name) +
-                              chip("日报", daily[0].name, "daily");
-      $("#period").textContent = d0.y + " 年 " + d0.m + " 月";
-      $("#workdays").value = wd;
-      $("#recog").textContent = "月报 ✓　日报 ✓　打卡记录 " + rows.length + " 条";
-      $("#card2").classList.remove("hidden");
-      $("#card3").classList.add("hidden");
-      $("#card2").scrollIntoView({ behavior: "smooth", block: "start" });
+      analyze();
     } catch (e) {
       showErr("#err", e.message || String(e));
-      $("#files").innerHTML = "";
+      renderFiles();
     } finally {
       state.busy = false;
-      drop.querySelector(".big").textContent = "把月报和日报拖到这里，或点击选择";
     }
+  }
+
+  // 两份文件齐了：识别年月、推算法定工作日、展开第 2 步
+  function analyze() {
+    const rows = KQCore.readDaily(state.dWb);
+    if (!rows.length) {
+      throw new Error("日报里没有解析到打卡记录，请确认选的是「上下班打卡_日报」");
+    }
+
+    const d0 = rows.reduce(function (a, b) {
+      return (b.date.y < a.date.y || (b.date.y === a.date.y &&
+              (b.date.m < a.date.m || (b.date.m === a.date.m && b.date.d < a.date.d)))) ? b : a;
+    }).date;
+
+    state.meta = { year: d0.y, month: d0.m };
+
+    $("#period").textContent = d0.y + " 年 " + d0.m + " 月";
+    $("#workdays").value = KQCore.suggestWorkdays(d0.y, d0.m);
+    $("#recog").textContent = "月报 ✓　日报 ✓　打卡记录 " + rows.length + " 条";
+    $("#card2").classList.remove("hidden");
+    $("#card3").classList.add("hidden");
+    $("#card2").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   $("#reset").addEventListener("click", function () { location.reload(); });
@@ -180,6 +240,8 @@
   $("#again").addEventListener("click", function () {
     $("#card2").scrollIntoView({ behavior: "smooth", block: "start" });
   });
+
+  renderFiles();   // 初始就把两个空槽位画出来
 
   // 供调试/演示使用
   window.KQApp = { render: render, state: state };
