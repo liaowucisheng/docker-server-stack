@@ -151,6 +151,7 @@ create_database() {
         docker exec postgres \
             psql \
             -U "$POSTGRES_USER" \
+            -d postgres \
             -c "CREATE DATABASE \"$db_name\""
 
         log "Created database '$db_name'"
@@ -212,6 +213,7 @@ grant_permission() {
     docker exec postgres \
         psql \
         -U "$POSTGRES_USER" \
+        -d postgres \
         -c "GRANT ALL PRIVILEGES ON DATABASE \"$db_name\" TO \"$username\""
 
     docker exec postgres \
