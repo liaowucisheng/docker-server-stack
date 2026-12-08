@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考勤工时结算 · 浏览器本地生成</title>
+<meta name="description" content="上传考勤月报与日报，在浏览器本地生成员工工资表，文件不上传服务器。">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>考勤工时结算</h1>
+      <div class="sub">上传「上下班打卡_月报」与「上下班打卡_日报」，自动识别年月、按规则算工时并生成员工工资表</div>
+    </div>
+    <div class="badge" id="badge">纯浏览器运行 · 文件不上传</div>
+  </header>
+
+  <section class="card">
+    <h2><span class="step">1</span>选择两个文件</h2>
+    <div class="drop" id="drop">
+      <div class="big">把月报和日报拖到这里，或点击选择</div>
+      <div class="small">顺序不限，按工作表自动识别；支持 .xlsx（.xls 请先在 Excel 里另存为 .xlsx）</div>
+    </div>
+    <input type="file" id="picker" multiple accept=".xlsx" class="hidden">
+    <div class="files" id="files"></div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section class="card hidden" id="card2">
+    <h2><span class="step">2</span>确认月份与工作日</h2>
+    <div class="params">
+      <div class="field">
+        <label>统计区间</label>
+        <div class="val" id="period">—</div>
+        <div class="hint">从日报的打卡日期自动识别</div>
+      </div>
+      <div class="field">
+        <label>当月法定工作日</label>
+        <input type="number" id="workdays" min="1" max="31" value="21">
+        <div class="hint" id="wdHint">按国务院放假安排自动推算，可手改</div>
+      </div>
+      <div class="field">
+        <label>识别结果</label>
+        <div class="val" id="recog">—</div>
+        <div class="hint">月报 / 日报 已解析到内存</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="gen">生成工资表</button>
+      <button class="ghost" id="reset">重新选择</button>
+    </div>
+    <div class="err" id="err2"></div>
+  </section>
+
+  <section class="card hidden" id="card3">
+    <h2><span class="step">3</span>生成结果</h2>
+    <div class="kpis">
+      <div class="kpi"><div class="k">出勤人数</div><div class="v" id="k-people">—<small>人</small></div></div>
+      <div class="kpi"><div class="k">工时合计</div><div class="v" id="k-hours">—<small>h</small></div></div>
+      <div class="kpi"><div class="k">法定工作日</div><div class="v" id="k-days">—<small>天</small></div></div>
+      <div class="kpi"><div class="k">待处理提示</div><div class="v" id="k-red">—<small>条</small></div></div>
+    </div>
+
+    <div class="chart">
+      <div class="bars" id="bars"></div>
+      <div class="legend">
+        <span><i style="background:var(--accent);opacity:.85"></i>未超标准工时</span>
+        <span><i style="background:var(--orange)"></i>超出标准工时</span>
+        <span><i style="background:none;border-left:1.5px dashed #D9A05B;width:0;height:11px;margin-right:6px"></i>标准工时线</span>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th style="text-align:left">姓名</th><th>打卡天数</th><th>时段数</th><th>工时/h</th>
+            <th>标准/h</th><th>超标准</th><th>提示</th></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+
+    <div class="note" id="note"></div>
+    <div class="actions">
+      <button class="primary" id="dl">下载 Excel</button>
+      <button class="ghost" id="again">调整后重新生成</button>
+    </div>
+  </section>
+
+  <footer>
+    工时口径：时段时长 − 与 12:00–14:00 重叠（单段日最多扣 2h，多段日不扣）；缺卡、失效卡剔除；<a href="rules/">详细规则说明 →</a><br>
+    <b>隐私</b>：所有解析与生成都在你的浏览器里完成，文件不会上传到任何服务器
+  </footer>
+</div>
+
+<script src="vendor/exceljs.min.js"></script>
+<script src="holidays.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

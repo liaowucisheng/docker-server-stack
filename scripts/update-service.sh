@@ -7,7 +7,7 @@ source "$SCRIPT_DIR/lib.sh"
 usage() {
     echo "Usage: $0 <service-name>"
     echo ""
-    echo "Services: gitea, npm, code-server, postgres"
+    echo "Services: gitea, npm, code-server, postgres, vaultwarden, welcome, attendance"
     exit 1
 }
 

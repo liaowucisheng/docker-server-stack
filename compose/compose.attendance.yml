@@ -1,0 +1,48 @@
+services:
+  # =====================================
+  # 考勤工时结算 · 纯静态站点
+  # 源码在 ../attendance（Dockerfile + nginx.conf + web/）
+  # 无后端、无数据库：文件解析与工资表生成全在浏览器里完成
+  # =====================================
+  attendance:
+    container_name: kpx-attendance
+    image: ${ATTENDANCE_IMAGE:-kpx-attendance:latest}
+
+    # 本地构建：本项目其它服务都是现成镜像，只有这个是自带源码的静态站点
+    build:
+      context: ../attendance
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    init: true
+    security_opt:
+      - "no-new-privileges:true"
+
+    read_only: true
+
+    tmpfs:
+      - /var/run:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101
+      - /tmp
+
+    networks:
+      - proxy_network
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

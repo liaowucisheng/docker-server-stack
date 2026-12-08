@@ -70,6 +70,25 @@ check_npm() {
     fi
 }
 
+check_attendance() {
+    echo ""
+    echo "--------------------------------"
+    echo "Attendance (static site)"
+    echo "--------------------------------"
+
+    if ! docker ps -a --format '{{.Names}}' | grep -wq "kpx-attendance"; then
+        warn "kpx-attendance not deployed, skipped"
+        return 0
+    fi
+
+    if docker exec kpx-attendance wget -qO- http://127.0.0.1/healthz > /dev/null 2>&1; then
+        info "Attendance site OK"
+    else
+        error "Attendance site unavailable"
+        FAILED=1
+    fi
+}
+
 check_disk() {
     echo ""
     echo "--------------------------------"
@@ -105,6 +124,7 @@ main() {
     check_postgres
     check_gitea
     check_npm
+    check_attendance
     check_disk
     check_memory
 

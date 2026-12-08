@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考勤工时结算规则 · 说明</title>
+<meta name="description" content="考勤工时结算规则说明：输入输出、名单规则、打卡清洗、工时口径、异常分级与工资表结构。">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  .doc{font-size:13.5px;}
+  .doc h2{font-size:16px; margin:30px 0 10px; padding-bottom:8px; border-bottom:1px solid var(--line);}
+  .doc h2:first-child{margin-top:0;}
+  .doc h3{font-size:13.5px; margin:18px 0 8px; color:var(--accent);}
+  .doc p{margin:9px 0;}
+  .doc ul,.doc ol{margin:8px 0 8px 20px; padding:0;}
+  .doc li{margin:4px 0;}
+  .doc code{background:#F1F4F9; padding:1px 5px; border-radius:4px; font-size:12.5px;
+            font-family:Consolas,Menlo,"Courier New",monospace;}
+  .doc .scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; margin:12px 0;}
+  .doc table{margin:0; min-width:520px;}
+  .doc th,.doc td{text-align:left; vertical-align:top; font-variant-numeric:normal;}
+  .doc th{white-space:nowrap;}
+  .doc td.id{color:var(--accent); font-weight:600; white-space:nowrap;}
+  .doc td.n{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .doc .callout{margin:12px 0; padding:11px 14px; background:#F7F9FC; border-left:3px solid var(--accent-2);
+                border-radius:0 8px 8px 0; color:var(--muted); font-size:12.8px;}
+  .doc .callout b{color:var(--text);}
+  .toc{display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;}
+  .toc a{font-size:12.5px; color:var(--accent); text-decoration:none; border:1px solid var(--line);
+         border-radius:6px; padding:4px 10px; background:#FAFBFD;}
+  .toc a:hover{border-color:var(--accent-2); background:#F3F7FD;}
+  .lv-red{color:var(--red); font-weight:600;}
+  .lv-orange{color:var(--orange); font-weight:600;}
+  .lv-grey{color:var(--grey); font-weight:600;}
+  .lv-black{color:#333; font-weight:600;}
+  .back{display:inline-block; margin-top:22px; font-size:13px; color:var(--accent); text-decoration:none;}
+  .back:hover{text-decoration:underline;}
+  @media (max-width:720px){
+    .doc{font-size:13px;}
+    .doc table{min-width:440px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>考勤工时结算规则</h1>
+      <div class="sub">本文是工时口径与工资表结构的唯一说明；页面在浏览器内按本规则计算，数据不离开本机</div>
+    </div>
+    <div class="badge">对外说明版 · 无人员数据</div>
+  </header>
+
+  <section class="card">
+    <div class="toc">
+      <a href="#s1">输入输出</a>
+      <a href="#s2">名单规则</a>
+      <a href="#s3">打卡清洗</a>
+      <a href="#s4">工时口径</a>
+      <a href="#s5">异常分级</a>
+      <a href="#s6">表结构</a>
+      <a href="#s7">概况页</a>
+      <a href="#s8">常见情形</a>
+      <a href="#s9">使用方式</a>
+      <a href="#s10">待定项</a>
+    </div>
+  </section>
+
+  <section class="card doc">
+
+    <h2 id="s1">1. 输入与输出</h2>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>输入</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td>月报（<code>上下班打卡_月报_日期区间.xlsx</code>）</td>
+              <td>人员名单、应出勤 / 实际出勤天数、系统统计工时（仅作对照）</td></tr>
+          <tr><td>日报（<code>上下班打卡_日报_日期区间.xlsx</code>）→「打卡详情」工作表</td>
+              <td>逐条打卡流水，<b>唯一工时数据源</b></td></tr>
+          <tr><td>工资表模板</td><td>版式参照（列结构、底部汇总样式）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      日报的「概况统计与打卡明细」工作表<b>不参与计算</b>，仅用于核对。它的逐日“实际工作时长”是把当日跨度向上取整后累加，口径与本规则不同。
+    </div>
+
+    <p>输出为 <code>YYYYMM员工工资表.xlsx</code>（年月自动识别）：每个有有效打卡的人员一张工作表，顺序与月报人员顺序一致；末尾附一张「考勤概况及名单」。</p>
+
+    <h2 id="s2">2. 名单规则</h2>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>编号</th><th>规则</th></tr></thead>
+        <tbody>
+          <tr><td class="id">R3.1</td><td>取月报第 5 行起、A 列「姓名」，保持原有顺序</td></tr>
+          <tr><td class="id">R3.2</td><td>剔除「实际出勤天数(天)」= 0 的人员</td></tr>
+          <tr><td class="id">R3.3</td><td>剔除系统虚拟账号与共用账号（非自然人记录，不参与结算）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>实际出勤 &gt; 0 但天数极少的边缘情况（例如仅 1 天）照常生成工作表，不做特殊处理。</p>
+
+    <h2 id="s3">3. 打卡数据清洗</h2>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>编号</th><th>规则</th></tr></thead>
+        <tbody>
+          <tr><td class="id">R4.1</td><td>数据源为日报「打卡详情」工作表，从第 5 行起（前 4 行为标题、统计时间、表头）</td></tr>
+          <tr><td class="id">R4.2</td><td><b>剔除</b>「打卡状态」为 <code>缺卡</code> 的行</td></tr>
+          <tr><td class="id">R4.3</td><td><b>剔除</b>「打卡状态」以 <code>失效</code> 开头的行（例如「失效 地点异常817米」）</td></tr>
+          <tr><td class="id">R4.4</td><td>剩余行按「姓名 + 日期」分组，组内按实际打卡时间升序排列</td></tr>
+          <tr><td class="id">R4.5</td><td>组内<b>两两配对</b>成一个「时段」：第 1 张为上班、第 2 张为下班，第 3 张为上班、第 4 张为下班，依此类推。<br>若剩余单张（奇数张），该张单独成段，下班时间留空、工时记 0</td></tr>
+          <tr><td class="id">R4.6</td><td>「事项/备注」取当天该人<b>所有行</b>（含缺卡、失效行）的备注内容，去掉占位符 <code>--</code>、去重后按换行拼接</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      R4.6 的必要性：某员工当天唯一有效卡没有备注，备注写在了同一时刻的失效卡上；若只取有效行会丢掉这条内容。
+    </div>
+
+    <h2 id="s4">4. 工时口径（D2）</h2>
+
+    <div class="callout">
+      业务原话：<b>“两次打卡就减两个小时</b>（早上上班卡、晚上下班卡，扣午休 2 小时）；<b>4 次打卡分段相加</b>（上午上下班卡 + 下午上下班卡），段间空档即午休。”
+    </div>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>编号</th><th>规则</th></tr></thead>
+        <tbody>
+          <tr><td class="id">R5.1</td><td>时段工时 = 结束时间 − 开始时间（小时，十进制）</td></tr>
+          <tr><td class="id">R5.2</td><td><b>当天只有 1 个时段</b>：扣减 = <code>MIN(2, 该时段与 12:00–14:00 的重叠时长)</code>；工时 = 时段工时 − 扣减</td></tr>
+          <tr><td class="id">R5.2a</td><td><b>例外（午休期间才来）</b>：该段开始时间落在 <code>12:00 ≤ t ≤ 14:00</code> 时，视为当天不可能用到午休，<b>扣减 = 0</b>，提示写「午休期间上班（HH:MM 开始），不扣午休」</td></tr>
+          <tr><td class="id">R5.3</td><td><b>当天 ≥ 2 个时段</b>：扣减 = 0，工时 = 各时段工时<b>直接相加</b>（段间空档视为午休）</td></tr>
+          <tr><td class="id">R5.4</td><td>无下班卡的时段：工时 = 0</td></tr>
+          <tr><td class="id">R5.5</td><td>不做每日封顶，也不区分 18:00 之后是否为加班，加班照算进工时</td></tr>
+          <tr><td class="id">R5.6</td><td>工时单元格写入<b>公式</b>（便于手工微调），不套 <code>ROUND</code>，靠单元格格式 <code>0.00</code> 控制两位小数：<br>
+            单段日 <code>=(D2-C2)*24-2</code>，非标准扣减时写实际值如 <code>=(D7-C7)*24-0.4</code>；多段日 <code>=(D3-C3)*24</code>；底部总计 <code>=SUM(E2:E末行)</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>计算示例</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>场景</th><th>打卡</th><th>时段工时</th><th>扣减</th><th>计入工时</th></tr></thead>
+        <tbody>
+          <tr><td>单段、整段跨午休</td><td>08:25 → 17:44</td><td class="n">9.32</td><td class="n">−2</td><td class="n">7.32</td></tr>
+          <tr><td>单段、只压到午休一角</td><td>07:46 → 12:24</td><td class="n">4.63</td><td class="n">−0.4</td><td class="n">4.23</td></tr>
+          <tr><td>单段、完全不碰午休</td><td>14:40 → 17:53</td><td class="n">3.22</td><td class="n">0</td><td class="n">3.22</td></tr>
+          <tr><td>多段（4 次卡）</td><td>07:59→11:43 / 13:40→17:14</td><td class="n">3.73 + 3.57</td><td class="n">0</td><td class="n">7.30</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="s5">5. 异常分级与提示</h2>
+
+    <p>异常分四级；同一天的多条提示用「；」连接，<b>按级别从高到低排序</b>（红在前）。一条提示里含不同级别时按条上色，同一单元格可以并存多种颜色。</p>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>级别</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td class="lv-red">红</td><td>影响工时金额或缺少证据，必须处理</td></tr>
+          <tr><td class="lv-orange">橙</td><td>已按规则处理，但需人工确认</td></tr>
+          <tr><td class="lv-grey">灰</td><td>说明性内容，仅解释“为什么不是默认扣减”</td></tr>
+          <tr><td class="lv-black">黑</td><td>中性记录，不算告警（地点异常）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>提示文案</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>级别</th><th>文案</th><th>触发条件</th></tr></thead>
+        <tbody>
+          <tr><td class="lv-red">红</td><td>无下班卡，工时记 0</td><td>该段只有上班卡</td></tr>
+          <tr><td class="lv-red">红</td><td>扣午休后仅 {Y}h（&lt; 2h）</td><td>单段日且扣减后不足 2h</td></tr>
+          <tr><td class="lv-red">红</td><td>备注写 {M} 月 {D} 日，与打卡日不符</td><td>当天备注开头月份与打卡月份不一致</td></tr>
+          <tr><td class="lv-red">红</td><td>单日 {X}h，工时超长</td><td>当天合计工时 &gt; 12h</td></tr>
+          <tr><td class="lv-orange">橙</td><td>午间卡 {HH:MM} 上班 / 下班</td><td>该张卡落在 12:00–14:00</td></tr>
+          <tr><td class="lv-orange">橙</td><td>补卡（不计加班）</td><td>该段含补卡</td></tr>
+          <tr><td class="lv-orange">橙</td><td>含 {N} 条失效卡已剔除</td><td>当天有失效卡</td></tr>
+          <tr><td class="lv-orange">橙</td><td>当日缺卡 {N} 次</td><td>当天有缺卡</td></tr>
+          <tr><td class="lv-orange">橙</td><td>仅 18:00 后打卡（{X}h），白天无记录</td><td>单段日且上班卡不早于 18:00</td></tr>
+          <tr><td class="lv-grey">灰</td><td>午休扣减 {X}h</td><td>单段日扣减既非 0 也非 2</td></tr>
+          <tr><td class="lv-grey">灰</td><td>午休期间上班（{HH:MM} 开始），不扣午休</td><td>见 R5.2a</td></tr>
+          <tr><td class="lv-black">黑</td><td>地点偏移 {X} 米</td><td>系统判地点异常且偏移 &lt; 200 米</td></tr>
+          <tr><td class="lv-black">黑</td><td>地点异常：{打卡地点原文}</td><td>系统判地点异常且偏移 ≥ 200 米</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>不写提示的情况（白名单）</h3>
+    <ul>
+      <li>「午休扣减 2h」——默认值，工时公式里已体现</li>
+      <li>「午休扣减 0h」——分段打卡或未跨午休，属正常</li>
+      <li>「当日无工作备注」——备注列空白一眼可见</li>
+      <li>地点异常的“常规档位”——偏移 &lt; 200 米只写偏移量，不贴地址</li>
+    </ul>
+
+    <div class="callout">
+      提示里<b>不出现单元格引用</b>（如“下班卡 D9”），只描述现象，避免行号变动后对不上。<br>
+      补卡的时间单元格单独标红，只标补卡那一张，不连带同段另一张。
+    </div>
+
+    <h2 id="s6">6. 工资表结构（每人一张工作表）</h2>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>列</th><th>内容</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A</td><td>日期</td><td><code>2026/10/03 星期六</code> 形式，沿用源数据格式</td></tr>
+          <tr><td class="id">B</td><td>人员</td><td>姓名</td></tr>
+          <tr><td class="id">C</td><td>开始时间</td><td>时间格式 <code>h:mm</code></td></tr>
+          <tr><td class="id">D</td><td>结束时间</td><td>时间格式 <code>h:mm</code>；无下班卡留空</td></tr>
+          <tr><td class="id">E</td><td>打卡工时/h</td><td>公式，口径见 §4</td></tr>
+          <tr><td class="id">F</td><td>项目</td><td>留空，待人工填写（一天多段可能分属不同项目）</td></tr>
+          <tr><td class="id">G</td><td>事项/备注</td><td>当天全部备注；多段日的后续段写「同上」</td></tr>
+          <tr><td class="id">H</td><td>提示</td><td>分级异常提示，见 §5</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul>
+      <li>第 1 行为表头，第 2 行起为明细；<b>不使用合并单元格</b></li>
+      <li>全表统一宋体：表头与明细一律 10 号（表头加粗）</li>
+      <li>只有与总计相关的两行（打卡工时 / 当月工作日）用 11 号加粗，数值格式 <code>0.00</code></li>
+      <li>红字提示与 0 出勤人员的灰色行只改颜色，字体字号不变</li>
+    </ul>
+
+    <h3>底部汇总（明细下方两行）</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>行</th><th>内容</th><th>计算</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>打卡工时 / 总计</td><td><code>=SUM(E2:E末行)</code></td></tr>
+          <tr><td>2</td><td>当月工作日</td><td><code>MIN(当月法定工作日, 月报应出勤天数)</code>；标准工时 = 工作日 × 8</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      例：2026 年 10 月法定工作日为 18 天（国庆 10/1–10/7 放假、10/10 周六调休上班），满月员工标准工时为 144h。
+    </div>
+
+    <h3>列宽与行高</h3>
+    <ul>
+      <li>列宽按内容实测：中文字符计 2、西文计 1，取该列（表头 + 明细）最大显示宽度 + 2，再按列夹在最小/最大宽之间</li>
+      <li>「事项/备注」固定 80、「提示」固定 46（长文本靠换行承托，不横向撑爆表格）</li>
+      <li>行高按备注、提示两列的折行数取较大者：每行 14.5 磅 + 6 磅内边距，下限 20、上限 240</li>
+    </ul>
+
+    <h2 id="s7">7. 考勤概况及名单页</h2>
+
+    <p>按月报原值直出，列顺序为：</p>
+    <p><code>发薪 | 姓名 | 应出勤天数(天) | 实际出勤天数(天) | 休息天数(天) | 正常天数(天) | 异常天数(天) | 标准工作时长(小时) | 实际工作时长(小时)</code></p>
+
+    <ul>
+      <li>第 1 行合并写「考勤概况」，第 2 行为表头，第 3 行起为数据</li>
+      <li>列出全部自然人（已剔除虚拟账号），<b>含 0 出勤人员</b>，0 出勤者整行灰色</li>
+      <li>「发薪」列留空，待人工填写</li>
+      <li>「实际工作时长」是系统值（按日向上取整累加），与本表工时口径不同，仅作对照</li>
+    </ul>
+
+    <h2 id="s8">8. 常见情形与处理</h2>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>情形</th><th>处理</th></tr></thead>
+        <tbody>
+          <tr><td>备注日期与打卡日不符</td><td>红字提示，备注原文保留不改，待本人确认</td></tr>
+          <tr><td>当日有失效卡</td><td>从配对中剔除，橙字提示；该卡备注仍参与备注列拼接</td></tr>
+          <tr><td>无下班卡</td><td>该段工时记 0，红字提示，需人工确认是否补卡</td></tr>
+          <tr><td>单日工时 &gt; 12h</td><td>按实计入，红字提示</td></tr>
+          <tr><td>仅 18:00 后打卡</td><td>按实计入，橙字提示，白天无记录</td></tr>
+          <tr><td>地点异常</td><td>按偏移分档：&lt; 200 米只写偏移量，≥ 200 米贴打卡地点原文交人工核</td></tr>
+          <tr><td>月报应出勤天数少于法定工作日</td><td>标准工时按实际应出勤天数计；若为兼职或月中入职需复核</td></tr>
+          <tr><td>当日无工作备注</td><td>不写提示，备注列空白即可看出</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="s9">9. 使用方式</h2>
+
+    <ol>
+      <li>把月报和日报两个 <code>.xlsx</code> 一起拖进上传区（顺序不限，按工作表名自动识别）</li>
+      <li>页面自动读出年月、按节假日表推算当月法定工作日，可手工修改</li>
+      <li>点「生成工资表」→ 查看工时柱状图与提示统计 → 点「下载 Excel」</li>
+    </ol>
+
+    <p>解析与生成全部在浏览器内完成，文件不会上传到任何服务器。</p>
+
+    <h3>换年月</h3>
+    <p>不需要改配置。年月从日报的打卡日期自动识别，法定工作日按节假日表推算：</p>
+    <ul>
+      <li>已录入的年份：周一至周五 − 落在工作日的法定假日 + 调休上班日</li>
+      <li>未录入的年份：只按周一至周五估算，界面上手动改工作日数即可</li>
+    </ul>
+
+    <h2 id="s10">10. 待定项</h2>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>项</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr><td>F 列「项目」</td><td>留空，人工填写</td></tr>
+          <tr><td>人员类型（全日制 / 非全日制 / 实习 / 待确认）</td><td>尚未写入表内，待员工管理表驱动</td></tr>
+          <tr><td>单价（元/小时）</td><td>待补，实习生统一价、其他人自定义</td></tr>
+          <tr><td>入组号 / 绩效奖金</td><td>本表不含，另行计算</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <a class="back" href="../">← 返回工时结算</a>
+  </section>
+
+  <footer>
+    规则版本 v1.9 · 2026-12-09 · 与结算口径一致<br>
+    本页为对外说明版：不含任何人员名单、个案与结算金额
+  </footer>
+</div>
+</body>
+</html>

@@ -27,6 +27,7 @@ COMPOSE_FILES=(
     "$COMPOSE_DIR/compose.vaultwarden.yml"
     "$COMPOSE_DIR/compose.code-server.yml"
     "$COMPOSE_DIR/compose.welcome.yml"
+    "$COMPOSE_DIR/compose.attendance.yml"
 )
 
 # 如果存在 override 文件则追加

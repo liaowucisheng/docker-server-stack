@@ -196,12 +196,12 @@ start_services() {
     cd "$PROJECT_DIR"
 
     log "Pulling Docker images..."
-
-    compose pull
+    # --ignore-buildable：跳过 attendance 这类本地构建的服务
+    compose pull --ignore-buildable || warn "Some images failed to pull — continuing"
 
     log "Starting services..."
-
-    compose up -d
+    # --build：首次安装时构建 attendance 镜像
+    compose up -d --build
 
 }
 

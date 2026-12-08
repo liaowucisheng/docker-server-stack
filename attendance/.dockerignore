@@ -1,0 +1,12 @@
+# 构建上下文只需要 Dockerfile / nginx.conf / web/
+# 精简自 kpx-attendance 的 .dockerignore：那边排除的 source/、*.xlsx 等
+# 考勤原始数据本来就不在本目录，这里只挡开发期杂物。
+
+.git/
+.gitignore
+.workbuddy/
+
+*.md
+*.log
+*.tmp
+*.bak

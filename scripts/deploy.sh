@@ -138,6 +138,9 @@ while IFS= read -r f; do
         compose/compose.welcome.yml)
             SERVICES+=("welcome")
             ;;
+        compose/compose.attendance.yml | scripts/services/attendance.sh | attendance/*)
+            SERVICES+=("attendance")
+            ;;
         compose/compose.vaultwarden.yml | scripts/services/vaultwarden.sh)
             SERVICES+=("vaultwarden")
             ;;

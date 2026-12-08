@@ -86,6 +86,7 @@ Docker Compose based self-hosted server stack with automated deployment and main
 | Nginx Proxy Manager | 2.15.1        |
 | Code Server         | 4.129.0       |
 | Nginx Welcome       | stable-alpine |
+| Attendance (nginx)  | 1.27-alpine   |
 
 ---
 
@@ -98,6 +99,7 @@ Docker Compose based self-hosted server stack with automated deployment and main
 | postgres    | Database service                               |
 | code-server | Browser based VS Code                          |
 | welcome     | Default website placeholder                    |
+| attendance  | 考勤工时结算静态站点（本地 build，无后端无数据库）              |
 
 ---
 
@@ -112,13 +114,26 @@ server/
 │   ├── compose.gitea.yml         # Gitea + DB Init
 │   ├── compose.npm.yml           # Nginx Proxy Manager
 │   ├── compose.code-server.yml   # VS Code Server
-│   └── compose.welcome.yml       # 默认欢迎页
+│   ├── compose.welcome.yml       # 默认欢迎页
+│   └── compose.attendance.yml    # 考勤工时结算（本地构建）
 │
 ├── .env
 ├── .env.example
 │
 ├── welcome
 │   └── index.html
+│
+├── attendance                    # 考勤站点源码（纯静态，无后端）
+│   ├── Dockerfile                # nginx:1.27-alpine + COPY web/
+│   ├── nginx.conf                # gzip / 缓存 / 安全头 / /healthz
+│   ├── .dockerignore
+│   └── web
+│       ├── index.html
+│       ├── app.js
+│       ├── core.js
+│       ├── holidays.js
+│       ├── styles.css
+│       └── vendor/exceljs.min.js
 │
 ├── appdata
 │   ├── postgres
@@ -153,7 +168,8 @@ server/
 │       ├── gitea.sh
 │       ├── npm.sh
 │       ├── code-server.sh
-│       └── postgres.sh
+│       ├── postgres.sh
+│       └── attendance.sh
 │
 ├── .github/workflows/
 │   └── deploy.yml                # GitHub Actions
@@ -412,6 +428,54 @@ gitea-db-init
 
 ---
 
+# Attendance（考勤工时结算）
+
+纯静态站点，源码在 `attendance/`，镜像由本地构建，没有后端、没有数据库、没有持久化数据。
+所有 Excel 解析与工资表生成都在浏览器里完成，上传的文件不会离开用户电脑。
+
+## NPM 反代
+
+在 NPM 后台 **Hosts → Proxy Hosts → Add Proxy Host**：
+
+| 字段 | 值 |
+| --- | --- |
+| Domain Names | `attendance.example.com`（即 `.env` 里的 `ATTENDANCE_DOMAIN`） |
+| Scheme | `http` |
+| Forward Hostname / IP | `kpx-attendance`（容器名，同 `proxy_network` 可直接解析） |
+| Forward Port | `80` |
+| Block Common Exploits | 勾选 |
+| Websockets Support | 不需要 |
+| SSL | Request a new SSL Certificate + Force SSL |
+
+容器内 `attendance/nginx.conf` 已配好 gzip、缓存策略、安全头和 `/healthz`，
+NPM 的 Custom locations / Advanced 留空即可。
+
+## 页面路由
+
+| 路径 | 内容 | 缓存 |
+| --- | --- | --- |
+| `/` | 工时结算页（拖入月报 + 日报生成工资表） | 入口页不缓存，JS/CSS 1 小时 |
+| `/rules` → `/rules/` | 规则说明页（**脱敏版**） | 不缓存 |
+| `/healthz` | 健康检查，返回 `ok` | — |
+
+规则页源码在 `attendance/web/rules/index.html`，是《考勤工时规则.md》的对外版本：
+去掉了员工姓名、个案、内部路径与工具链，只保留口径与表结构。
+**规则改动时，先改源文档，再同步这一页的文案与版本号。**
+
+## 更新
+
+改完 `attendance/web/` 下的文件后：
+
+```bash
+./scripts/deploy.sh                      # 推送后由 GitHub Actions 自动调用
+# 或手动只重建这一个服务
+./scripts/update-service.sh attendance
+```
+
+`deploy.sh` 已把 `attendance/*` 映射到 `attendance` 服务，只改这个目录时不会影响其它服务。
+
+---
+
 # Maintenance
 
 ## Health Check
@@ -454,7 +518,10 @@ gitea-db-init
 ./scripts/update-service.sh npm
 ./scripts/update-service.sh code-server
 ./scripts/update-service.sh postgres
+./scripts/update-service.sh attendance
 ```
+
+> `attendance` 走的是 `build` + `up -d`（本地构建），不是 `pull`。
 
 ## 智能部署
 
