@@ -10,6 +10,15 @@
   const drop = $("#drop"), picker = $("#picker");
   const DROP_IDLE = "把月报和日报拖到这里，或点击选择";
 
+  // 微信内置浏览器（安卓 X5 / iOS WKWebView）不支持 a[download] 存 blob，
+  // 上传也要走「在浏览器打开」才完整可用，这里提前把话说清楚
+  const IS_WECHAT = typeof navigator !== "undefined" &&
+                    /MicroMessenger/i.test(navigator.userAgent || "");
+  if (IS_WECHAT) {
+    const tip = $("#wxhint");
+    if (tip) tip.classList.remove("hidden");
+  }
+
   drop.addEventListener("click", function () { if (!state.busy) picker.click(); });
   drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
@@ -229,6 +238,15 @@
 
   $("#dl").addEventListener("click", function () {
     if (!state.blobUrl) return;
+
+    // 微信里点下载通常毫无反应，先给出可操作的指引，再顺手试一次
+    if (IS_WECHAT) {
+      showErr("#err2", "微信内置浏览器不能保存文件：请点右上角「···」→「在浏览器打开」，" +
+                       "重新选一次文件即可正常下载。");
+      const tip = $("#wxhint");
+      if (tip) tip.classList.remove("hidden");
+    }
+
     const a = document.createElement("a");
     a.href = state.blobUrl;
     a.download = state.filename || "员工工资表.xlsx";

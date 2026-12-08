@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>考勤工时结算 · 浏览器本地生成</title>
 <meta name="description" content="上传考勤月报与日报，在浏览器本地生成员工工资表，文件不上传服务器。">
-<link rel="stylesheet" href="styles.css">
+<!--
+  静态资源统一带 ?v= 版本号。入口 HTML 不缓存、js/css 缓存 1 小时，
+  而微信内置浏览器/X5 对 css/js 的缓存极其顽固，改版后用户会拿到旧脚本
+  （表现为：两个槽位不显示、文件选择器只剩一个、无法生成）。
+  每次改动 web/ 下任意 js/css，必须同步把下面的 v 改掉。
+-->
+<link rel="stylesheet" href="styles.css?v=20261209a">
 </head>
 <body>
 <div class="wrap">
@@ -16,6 +22,12 @@
     </div>
     <div class="badge" id="badge">纯浏览器运行 · 文件不上传</div>
   </header>
+
+  <!-- 微信内置浏览器限制文件下载（a[download] 不生效），由 app.js 按 UA 显示 -->
+  <div class="wxhint hidden" id="wxhint">
+    <b>正在微信内打开</b>：微信内置浏览器不支持下载文件。请点右上角 <b>···</b> → <b>在浏览器打开</b>，
+    再用系统浏览器完成上传与下载。
+  </div>
 
   <section class="card">
     <h2><span class="step">1</span>选择两个文件</h2>
@@ -96,9 +108,10 @@
   </footer>
 </div>
 
-<script src="vendor/exceljs.min.js"></script>
-<script src="holidays.js"></script>
-<script src="core.js"></script>
-<script src="app.js"></script>
+<!-- 版本号必须与 <head> 里的 styles.css?v= 保持一致，见文件头部说明 -->
+<script src="vendor/exceljs.min.js?v=20261209a"></script>
+<script src="holidays.js?v=20261209a"></script>
+<script src="core.js?v=20261209a"></script>
+<script src="app.js?v=20261209a"></script>
 </body>
 </html>
